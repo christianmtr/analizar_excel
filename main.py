@@ -6,7 +6,7 @@ import os
 
 
 def es_fila_fecha(linea):
-    return bool(re.match(r"\\d{2}-\\d{2}-\\d{4}", str(linea).strip()))
+    return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
 
 
 def analizar_archivo(filepath):
@@ -31,30 +31,33 @@ def analizar_archivo(filepath):
 
 
 def procesar_bloque(bloque):
-    tiene_jugo = any("jugo" in linea.lower() for linea in bloque)
-    if not tiene_jugo:
-        return 0
+    # Contamos los combos
+    total_combos_bloque = 0
+    jugos_y_refrescos = 0
 
-    total = 0
     for linea in bloque:
         if "combo universitario" in linea.lower():
-            match = re.match(r"(\\d+) ", linea)
+            match = re.match(r"(\d+) ", linea)
             if match:
                 cantidad = int(match.group(1))
-                total += cantidad
-    return total
+                total_combos_bloque += cantidad
+        elif "jugo" in linea.lower() or "refrescante" in linea.lower():
+            match = re.match(r"(\d+) ", linea)
+            if match:
+                jugos_y_refrescos += int(match.group(1))
+
+    # Consideramos solo los combos que tienen su jugo o refresco asociado
+    return min(total_combos_bloque, jugos_y_refrescos)
 
 
 def buscar_y_analizar():
-    # Buscar archivo que empieza con Comandas_
     archivos = [f for f in os.listdir() if f.lower().startswith("comandas_") and f.lower().endswith(".xlsx")]
     if archivos:
-        filepath = archivos[0]  # Tomamos el primero que encontramos
+        filepath = archivos[0]
         total = analizar_archivo(filepath)
-        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO en {filepath}: {total}")
+        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO o REFRESCANTE en {filepath}: {total}")
     else:
-        # Si no hay archivo, pedir que seleccione uno
-        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas_'. Selecciónelo manualmente.")
+        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas'. Selecciónelo manualmente.")
         seleccionar_archivo()
 
 
@@ -67,10 +70,9 @@ def seleccionar_archivo():
         return
 
     total = analizar_archivo(filepath)
-    messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO: {total}")
+    messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO o REFRESCANTE: {total}")
 
 
-# GUI
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
 root.geometry("400x200")
