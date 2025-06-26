@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 import pandas as pd
 import re
 import os
@@ -9,7 +9,7 @@ def es_fila_fecha(linea):
     return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
 
 
-def analizar_archivo(filepath):
+def analizar_archivo(filepath, palabras_clave):
     df = pd.read_excel(filepath, header=None)
     total_combos = 0
     log = []
@@ -22,7 +22,7 @@ def analizar_archivo(filepath):
 
         if es_fila_fecha(linea):
             if bloque:
-                total_combos += procesar_bloque(bloque, bloque_filas, log)
+                total_combos += procesar_bloque(bloque, bloque_filas, log, palabras_clave)
             bloque = []
             bloque_filas = []
 
@@ -30,7 +30,7 @@ def analizar_archivo(filepath):
         bloque_filas.append(idx + 1)
 
     if bloque:
-        total_combos += procesar_bloque(bloque, bloque_filas, log)
+        total_combos += procesar_bloque(bloque, bloque_filas, log, palabras_clave)
 
     if log:
         log_text = "\n".join(log)
@@ -41,10 +41,12 @@ def analizar_archivo(filepath):
     return total_combos
 
 
-def procesar_bloque(bloque, filas, log):
+def procesar_bloque(bloque, filas, log, palabras_clave):
     total_combos_bloque = 0
     jugos_y_refrescos = 0
     detalles = []
+
+    pattern = r"|".join([fr"(?<![a-záéíóúü]){re.escape(palabra)}(?![a-záéíóúü])" for palabra in palabras_clave])
 
     for linea, fila in zip(bloque, filas):
         if "combo universitario" in linea.lower():
@@ -53,7 +55,7 @@ def procesar_bloque(bloque, filas, log):
                 cantidad = int(match.group(1))
                 total_combos_bloque += cantidad
                 detalles.append((f"Fila {fila}", linea))
-        elif re.search(r"(?<![a-záéíóúü])jugo(?![a-záéíóúü])|(?<![a-záéíóúü])refrescante(?![a-záéíóúü])", linea.lower()):
+        elif re.search(pattern, linea.lower()):
             match = re.match(r"(\d+)", linea)
             if match:
                 cantidad = int(match.group(1))
@@ -69,18 +71,37 @@ def procesar_bloque(bloque, filas, log):
     return combos_contados
 
 
+def pedir_palabras_clave():
+    sugerencia = "jugo, refrescante"
+    entrada = simpledialog.askstring(
+        "Palabras clave",
+        f"Ingrese palabras clave separadas por coma:",
+        initialvalue=sugerencia
+    )
+    if entrada:
+        palabras = [p.strip().lower() for p in entrada.split(",") if p.strip()]
+        if palabras:
+            messagebox.showinfo("Palabras clave usadas", f"Se usarán: {', '.join(palabras)}")
+            return palabras
+    messagebox.showinfo("Palabras clave usadas", f"Se usarán por defecto: {sugerencia}")
+    return sugerencia.split(", ")
+
+
 def buscar_y_analizar():
+    palabras_clave = pedir_palabras_clave()
     archivos = [f for f in os.listdir() if f.lower().startswith("comandas_") and f.lower().endswith(".xlsx")]
     if archivos:
         filepath = archivos[0]
-        total = analizar_archivo(filepath)
-        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO o REFRESCANTE en {filepath}: {total}")
+        total = analizar_archivo(filepath, palabras_clave)
+        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con palabras clave en {filepath}: {total}")
     else:
         messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas_'. Selecciónelo manualmente.")
-        seleccionar_archivo()
+        seleccionar_archivo(palabras_clave)
 
 
-def seleccionar_archivo():
+def seleccionar_archivo(palabras_clave=None):
+    if not palabras_clave:
+        palabras_clave = pedir_palabras_clave()
     filepath = filedialog.askopenfilename(
         title="Seleccionar archivo Excel",
         filetypes=[("Archivos Excel", "*.xlsx")]
@@ -88,8 +109,8 @@ def seleccionar_archivo():
     if not filepath:
         return
 
-    total = analizar_archivo(filepath)
-    messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO o REFRESCANTE: {total}")
+    total = analizar_archivo(filepath, palabras_clave)
+    messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con palabras clave: {total}")
 
 
 root = tk.Tk()
