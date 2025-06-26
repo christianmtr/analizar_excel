@@ -12,42 +12,61 @@ def es_fila_fecha(linea):
 def analizar_archivo(filepath):
     df = pd.read_excel(filepath, header=None)
     total_combos = 0
+    log = []
 
     bloque = []
-    for _, row in df.iterrows():
+    bloque_filas = []
+
+    for idx, row in df.iterrows():
         linea = str(row[0]).strip()
 
         if es_fila_fecha(linea):
             if bloque:
-                total_combos += procesar_bloque(bloque)
+                total_combos += procesar_bloque(bloque, bloque_filas, log)
             bloque = []
+            bloque_filas = []
 
         bloque.append(linea)
+        bloque_filas.append(idx + 1)
 
     if bloque:
-        total_combos += procesar_bloque(bloque)
+        total_combos += procesar_bloque(bloque, bloque_filas, log)
+
+    if log:
+        log_text = "\n".join(log)
+        with open("analisis_log.txt", "w", encoding="utf-8") as f:
+            f.write(log_text)
+        messagebox.showinfo("Log generado", "Se creó un archivo analisis_log.txt con el detalle.")
 
     return total_combos
 
 
-def procesar_bloque(bloque):
-    # Contamos los combos
+def procesar_bloque(bloque, filas, log):
     total_combos_bloque = 0
     jugos_y_refrescos = 0
+    detalles = []
 
-    for linea in bloque:
+    for linea, fila in zip(bloque, filas):
         if "combo universitario" in linea.lower():
-            match = re.match(r"(\d+) ", linea)
+            match = re.match(r"(\d+)", linea)
             if match:
                 cantidad = int(match.group(1))
                 total_combos_bloque += cantidad
-        elif "jugo" in linea.lower() or "refrescante" in linea.lower():
-            match = re.match(r"(\d+) ", linea)
+                detalles.append((f"Fila {fila}", linea))
+        elif re.search(r"(?<![a-záéíóúü])jugo(?![a-záéíóúü])|(?<![a-záéíóúü])refrescante(?![a-záéíóúü])", linea.lower()):
+            match = re.match(r"(\d+)", linea)
             if match:
-                jugos_y_refrescos += int(match.group(1))
+                cantidad = int(match.group(1))
+                jugos_y_refrescos += cantidad
+                detalles.append((f"Fila {fila}", linea))
 
-    # Consideramos solo los combos que tienen su jugo o refresco asociado
-    return min(total_combos_bloque, jugos_y_refrescos)
+    combos_contados = min(total_combos_bloque, jugos_y_refrescos)
+    if combos_contados > 0:
+        for d in detalles:
+            log.append(f"{d[0]}: {d[1]}")
+        log.append(f"--> Combos contados en este bloque: {combos_contados}\n")
+
+    return combos_contados
 
 
 def buscar_y_analizar():
@@ -57,7 +76,7 @@ def buscar_y_analizar():
         total = analizar_archivo(filepath)
         messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO o REFRESCANTE en {filepath}: {total}")
     else:
-        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas'. Selecciónelo manualmente.")
+        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas_'. Selecciónelo manualmente.")
         seleccionar_archivo()
 
 
