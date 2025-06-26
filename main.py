@@ -2,11 +2,11 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 import pandas as pd
 import re
+import os
 
 
 def es_fila_fecha(linea):
-    """Determina si la fila es el inicio de una venta por si contiene fecha."""
-    return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
+    return bool(re.match(r"\\d{2}-\\d{2}-\\d{4}", str(linea).strip()))
 
 
 def analizar_archivo(filepath):
@@ -38,11 +38,24 @@ def procesar_bloque(bloque):
     total = 0
     for linea in bloque:
         if "combo universitario" in linea.lower():
-            match = re.match(r"(\d+) ", linea)
+            match = re.match(r"(\\d+) ", linea)
             if match:
                 cantidad = int(match.group(1))
                 total += cantidad
     return total
+
+
+def buscar_y_analizar():
+    # Buscar archivo que empieza con Comandas_
+    archivos = [f for f in os.listdir() if f.lower().startswith("comandas_") and f.lower().endswith(".xlsx")]
+    if archivos:
+        filepath = archivos[0]  # Tomamos el primero que encontramos
+        total = analizar_archivo(filepath)
+        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con JUGO en {filepath}: {total}")
+    else:
+        # Si no hay archivo, pedir que seleccione uno
+        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas_'. Selecciónelo manualmente.")
+        seleccionar_archivo()
 
 
 def seleccionar_archivo():
@@ -60,12 +73,12 @@ def seleccionar_archivo():
 # GUI
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("350x200")
+root.geometry("400x200")
 
 frame = tk.Frame(root)
 frame.pack(pady=20)
 
-btn_analizar = tk.Button(frame, text="Seleccionar archivo y analizar", command=seleccionar_archivo)
+btn_analizar = tk.Button(frame, text="Analizar archivo (auto o manual)", command=buscar_y_analizar)
 btn_analizar.pack(pady=5)
 
 btn_salir = tk.Button(frame, text="Salir", command=root.destroy)
