@@ -60,12 +60,15 @@ def seleccionar_archivo():
 # GUI
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("350x150")
+root.geometry("350x200")
 
 frame = tk.Frame(root)
-frame.pack(pady=30)
+frame.pack(pady=20)
 
-btn = tk.Button(frame, text="Seleccionar archivo y analizar", command=seleccionar_archivo)
-btn.pack()
+btn_analizar = tk.Button(frame, text="Seleccionar archivo y analizar", command=seleccionar_archivo)
+btn_analizar.pack(pady=5)
+
+btn_salir = tk.Button(frame, text="Salir", command=root.destroy)
+btn_salir.pack(pady=5)
 
 root.mainloop()
