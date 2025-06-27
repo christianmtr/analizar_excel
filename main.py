@@ -9,7 +9,7 @@ def es_fila_fecha(linea):
     return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
 
 
-def analizar_archivo(filepath, palabras_clave, resultado_text, label_total):
+def analizar_archivo(filepath, combos_validos, jugos_validos, resultado_text, label_total):
     df = pd.read_excel(filepath, header=None)
     total_combos = 0
     log = []
@@ -22,7 +22,7 @@ def analizar_archivo(filepath, palabras_clave, resultado_text, label_total):
 
         if es_fila_fecha(linea):
             if bloque:
-                total_combos += procesar_bloque(bloque, bloque_filas, log, palabras_clave)
+                total_combos += procesar_bloque(bloque, bloque_filas, log, combos_validos, jugos_validos)
             bloque = []
             bloque_filas = []
 
@@ -30,7 +30,7 @@ def analizar_archivo(filepath, palabras_clave, resultado_text, label_total):
         bloque_filas.append(idx + 1)
 
     if bloque:
-        total_combos += procesar_bloque(bloque, bloque_filas, log, palabras_clave)
+        total_combos += procesar_bloque(bloque, bloque_filas, log, combos_validos, jugos_validos)
 
     resultado_text.delete(1.0, tk.END)
     if log:
@@ -39,85 +39,79 @@ def analizar_archivo(filepath, palabras_clave, resultado_text, label_total):
         with open("analisis_log.txt", "w", encoding="utf-8") as f:
             f.write("\n".join(log))
     else:
-        resultado_text.insert(tk.END, "No se encontraron combos con las palabras clave.\n")
+        resultado_text.insert(tk.END, "No se encontraron combos con las líneas especificadas.\n")
 
     label_total.config(text=f"Combos contados: {total_combos}")
     return total_combos
 
 
-def procesar_bloque(bloque, filas, log, palabras_clave):
+def procesar_bloque(bloque, filas, log, combos_validos, jugos_validos):
     total_combos_bloque = 0
     jugos_y_refrescos = 0
     detalles = []
 
-    pattern = r"|".join([fr"(?<![a-záéíóúü]){re.escape(palabra)}(?![a-záéíóúü])" for palabra in palabras_clave])
-
     for linea, fila in zip(bloque, filas):
-        if "combo universitario" in linea.lower():
-            match = re.match(r"(\d+)", linea)
-            if match:
-                cantidad = int(match.group(1))
+        match = re.match(r"(\d+) (.+)", linea.strip())
+        if match:
+            cantidad = int(match.group(1))
+            descripcion = match.group(2).lower().strip()
+
+            if descripcion in combos_validos:
                 total_combos_bloque += cantidad
-                detalles.append((f"Fila {fila}", linea))
-        elif re.search(pattern, linea.lower()):
-            match = re.match(r"(\d+)", linea)
-            if match:
-                cantidad = int(match.group(1))
+                detalles.append((f"Fila {fila}", linea, "VÁLIDO"))
+            elif descripcion in jugos_validos:
                 jugos_y_refrescos += cantidad
-                detalles.append((f"Fila {fila}", linea))
+                detalles.append((f"Fila {fila}", linea, "VÁLIDO"))
 
     combos_contados = min(total_combos_bloque, jugos_y_refrescos)
+
+    for d in detalles:
+        log.append(f"{d[0]}: {d[1]} --> {d[2]}")
     if combos_contados > 0:
-        for d in detalles:
-            log.append(f"{d[0]}: {d[1]}")
         log.append(f"--> Combos contados en este bloque: {combos_contados}\n")
 
     return combos_contados
 
 
 def seleccionar_archivo():
-    filepath = filedialog.askopenfilename(
-        title="Seleccionar archivo Excel",
-        filetypes=[("Archivos Excel", "*.xlsx")]
-    )
+    filepath = filedialog.askopenfilename(title="Seleccionar archivo Excel", filetypes=[("Archivos Excel", "*.xlsx")])
     if filepath:
         label_archivo.config(text=f"Archivo seleccionado: {os.path.basename(filepath)}")
-    return filepath
+        global current_file
+        current_file = filepath
 
 
 def analizar():
-    palabras_input = entrada_palabras.get().strip()
-    palabras_clave = [p.strip().lower() for p in palabras_input.split(",") if p.strip()] or ["jugo", "refrescante"]
-    if not current_file[0]:
-        messagebox.showwarning("Archivo no seleccionado", "Primero seleccione un archivo.")
+    combos = set([l.strip().lower() for l in entry_combos.get("1.0", tk.END).splitlines() if l.strip()])
+    jugos = set([l.strip().lower() for l in entry_jugos.get("1.0", tk.END).splitlines() if l.strip()])
+
+    if not current_file:
+        messagebox.showwarning("Advertencia", "Primero debe seleccionar un archivo.")
         return
-    analizar_archivo(current_file[0], palabras_clave, resultado_text, label_total)
+
+    analizar_archivo(current_file, combos, jugos, resultado_text, label_total)
 
 
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("500x500")
+root.geometry("600x650")
 
-current_file = [None]
+current_file = None
 
-instruccion = tk.Label(root, text="Seleccione un archivo de comandas y analice los combos universitarios vendidos")
-instruccion.pack(pady=5)
+lbl1 = tk.Label(root, text="Ingrese descripciones exactas de COMBOS (sin cantidad inicial):")
+lbl1.pack()
+entry_combos = tk.Text(root, height=5, width=80)
+entry_combos.pack(pady=5)
 
-frame_input = tk.Frame(root)
-frame_input.pack(pady=5)
-
-lbl_palabras = tk.Label(frame_input, text="Palabras clave:")
-lbl_palabras.pack(side=tk.LEFT)
-
-entrada_palabras = tk.Entry(frame_input, width=40)
-entrada_palabras.insert(0, "jugo, refrescante")
-entrada_palabras.pack(side=tk.LEFT, padx=5)
+lbl2 = tk.Label(root, text="Ingrese descripciones exactas de JUGOS/REFRESCOS (sin cantidad inicial):")
+lbl2.pack()
+entry_jugos = tk.Text(root, height=5, width=80)
+entry_jugos.pack(pady=5)
 
 frame_botones = tk.Frame(root)
-frame_botones.pack(pady=5)
+frame_botones.pack(pady=10)
 
-btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo",
-                            command=lambda: current_file.__setitem__(0, seleccionar_archivo()))
+btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", command=seleccionar_archivo)
 btn_seleccionar.pack(side=tk.LEFT, padx=5)
 
 btn_analizar = tk.Button(frame_botones, text="Analizar", command=analizar)
@@ -129,7 +123,7 @@ label_archivo.pack(pady=5)
 label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"))
 label_total.pack(pady=5)
 
-resultado_text = tk.Text(root, height=10, width=60)
+resultado_text = tk.Text(root, height=10, width=80)
 resultado_text.pack(pady=10)
 
 btn_salir = tk.Button(root, text="Salir", command=root.destroy)
