@@ -4,11 +4,15 @@ import pandas as pd
 import re
 import os
 
+
 # Paleta moderna
 BG_COLOR = "#f0f4f8"
 BTN_COLOR = "#4a90e2"
 BTN_TEXT = "white"
+BTN_HOVER = "#357ABD"
 ENTRY_BG = "#ffffff"
+HEADER_FONT = ("Arial", 11, "bold")
+LABEL_FONT = ("Arial", 10)
 
 
 def es_fila_fecha(linea):
@@ -99,19 +103,25 @@ def analizar():
     analizar_archivo(current_file, combos, jugos, resultado_text, label_total)
 
 
+def on_enter(e):
+    e.widget["background"] = BTN_HOVER
+
+def on_leave(e):
+    e.widget["background"] = BTN_COLOR
+
+
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("650x750")
+root.geometry("700x780")
 root.configure(bg=BG_COLOR)
-
 current_file = None
 
-lbl1 = tk.Label(root, text="Ingrese descripciones exactas de COMBOS (sin cantidad inicial):", bg=BG_COLOR)
+lbl1 = tk.Label(root, text="Ingrese descripciones exactas de COMBOS (sin cantidad inicial):", bg=BG_COLOR, font=HEADER_FONT)
 lbl1.pack(pady=2)
 entry_combos = tk.Text(root, height=5, width=80, bg=ENTRY_BG)
 entry_combos.pack(pady=5)
 
-lbl2 = tk.Label(root, text="Ingrese descripciones exactas de JUGOS/REFRESCOS (sin cantidad inicial):", bg=BG_COLOR)
+lbl2 = tk.Label(root, text="Ingrese descripciones exactas de JUGOS/REFRESCOS (sin cantidad inicial):", bg=BG_COLOR, font=HEADER_FONT)
 lbl2.pack(pady=2)
 entry_jugos = tk.Text(root, height=5, width=80, bg=ENTRY_BG)
 entry_jugos.pack(pady=5)
@@ -119,14 +129,17 @@ entry_jugos.pack(pady=5)
 frame_botones = tk.Frame(root, bg=BG_COLOR)
 frame_botones.pack(pady=10)
 
-btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", width=20, bg=BTN_COLOR, fg=BTN_TEXT,
-                            command=seleccionar_archivo)
+btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", width=20, bg=BTN_COLOR, fg=BTN_TEXT, command=seleccionar_archivo)
 btn_seleccionar.pack(side=tk.LEFT, padx=10)
+btn_seleccionar.bind("<Enter>", on_enter)
+btn_seleccionar.bind("<Leave>", on_leave)
 
 btn_analizar = tk.Button(frame_botones, text="Analizar", width=20, bg=BTN_COLOR, fg=BTN_TEXT, command=analizar)
 btn_analizar.pack(side=tk.LEFT, padx=10)
+btn_analizar.bind("<Enter>", on_enter)
+btn_analizar.bind("<Leave>", on_leave)
 
-label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno", fg="blue", bg=BG_COLOR)
+label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno", fg="blue", bg=BG_COLOR, font=LABEL_FONT)
 label_archivo.pack(pady=5)
 
 label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"), bg=BG_COLOR)
@@ -143,13 +156,11 @@ creditos.pack(side=tk.BOTTOM, pady=5)
 
 btn_analizar.config(state="disabled")
 
-
 def habilitar_analizar(*args):
     if current_file and (entry_combos.get("1.0", tk.END).strip() or entry_jugos.get("1.0", tk.END).strip()):
         btn_analizar.config(state="normal")
     else:
         btn_analizar.config(state="disabled")
-
 
 entry_combos.bind("<KeyRelease>", habilitar_analizar)
 entry_jugos.bind("<KeyRelease>", habilitar_analizar)
