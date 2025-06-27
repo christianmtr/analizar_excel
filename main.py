@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox, simpledialog
+from tkinter import filedialog, messagebox
 import pandas as pd
 import re
 import os
@@ -9,7 +9,7 @@ def es_fila_fecha(linea):
     return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
 
 
-def analizar_archivo(filepath, palabras_clave):
+def analizar_archivo(filepath, palabras_clave, resultado_text, label_total):
     df = pd.read_excel(filepath, header=None)
     total_combos = 0
     log = []
@@ -32,12 +32,16 @@ def analizar_archivo(filepath, palabras_clave):
     if bloque:
         total_combos += procesar_bloque(bloque, bloque_filas, log, palabras_clave)
 
+    resultado_text.delete(1.0, tk.END)
     if log:
-        log_text = "\n".join(log)
+        for linea in log:
+            resultado_text.insert(tk.END, linea + "\n")
         with open("analisis_log.txt", "w", encoding="utf-8") as f:
-            f.write(log_text)
-        messagebox.showinfo("Log generado", "Se creó un archivo analisis_log.txt con el detalle.")
+            f.write("\n".join(log))
+    else:
+        resultado_text.insert(tk.END, "No se encontraron combos con las palabras clave.\n")
 
+    label_total.config(text=f"Combos contados: {total_combos}")
     return total_combos
 
 
@@ -71,59 +75,67 @@ def procesar_bloque(bloque, filas, log, palabras_clave):
     return combos_contados
 
 
-def pedir_palabras_clave():
-    sugerencia = "jugo, refrescante"
-    entrada = simpledialog.askstring(
-        "Palabras clave",
-        f"Ingrese palabras clave separadas por coma:",
-        initialvalue=sugerencia
-    )
-    if entrada:
-        palabras = [p.strip().lower() for p in entrada.split(",") if p.strip()]
-        if palabras:
-            messagebox.showinfo("Palabras clave usadas", f"Se usarán: {', '.join(palabras)}")
-            return palabras
-    messagebox.showinfo("Palabras clave usadas", f"Se usarán por defecto: {sugerencia}")
-    return sugerencia.split(", ")
-
-
-def buscar_y_analizar():
-    palabras_clave = pedir_palabras_clave()
-    archivos = [f for f in os.listdir() if f.lower().startswith("comandas_") and f.lower().endswith(".xlsx")]
-    if archivos:
-        filepath = archivos[0]
-        total = analizar_archivo(filepath, palabras_clave)
-        messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con palabras clave en {filepath}: {total}")
-    else:
-        messagebox.showinfo("Archivo no encontrado", "No se encontró un archivo que empiece con 'Comandas_'. Selecciónelo manualmente.")
-        seleccionar_archivo(palabras_clave)
-
-
-def seleccionar_archivo(palabras_clave=None):
-    if not palabras_clave:
-        palabras_clave = pedir_palabras_clave()
+def seleccionar_archivo():
     filepath = filedialog.askopenfilename(
         title="Seleccionar archivo Excel",
         filetypes=[("Archivos Excel", "*.xlsx")]
     )
-    if not filepath:
-        return
+    if filepath:
+        label_archivo.config(text=f"Archivo seleccionado: {os.path.basename(filepath)}")
+    return filepath
 
-    total = analizar_archivo(filepath, palabras_clave)
-    messagebox.showinfo("Resultado", f"Total de COMBO UNIVERSITARIO con palabras clave: {total}")
+
+def analizar():
+    palabras_input = entrada_palabras.get().strip()
+    palabras_clave = [p.strip().lower() for p in palabras_input.split(",") if p.strip()] or ["jugo", "refrescante"]
+    if not current_file[0]:
+        messagebox.showwarning("Archivo no seleccionado", "Primero seleccione un archivo.")
+        return
+    analizar_archivo(current_file[0], palabras_clave, resultado_text, label_total)
 
 
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("400x200")
+root.geometry("500x500")
 
-frame = tk.Frame(root)
-frame.pack(pady=20)
+current_file = [None]
 
-btn_analizar = tk.Button(frame, text="Analizar archivo (auto o manual)", command=buscar_y_analizar)
-btn_analizar.pack(pady=5)
+instruccion = tk.Label(root, text="Seleccione un archivo de comandas y analice los combos universitarios vendidos")
+instruccion.pack(pady=5)
 
-btn_salir = tk.Button(frame, text="Salir", command=root.destroy)
+frame_input = tk.Frame(root)
+frame_input.pack(pady=5)
+
+lbl_palabras = tk.Label(frame_input, text="Palabras clave:")
+lbl_palabras.pack(side=tk.LEFT)
+
+entrada_palabras = tk.Entry(frame_input, width=40)
+entrada_palabras.insert(0, "jugo, refrescante")
+entrada_palabras.pack(side=tk.LEFT, padx=5)
+
+frame_botones = tk.Frame(root)
+frame_botones.pack(pady=5)
+
+btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo",
+                            command=lambda: current_file.__setitem__(0, seleccionar_archivo()))
+btn_seleccionar.pack(side=tk.LEFT, padx=5)
+
+btn_analizar = tk.Button(frame_botones, text="Analizar", command=analizar)
+btn_analizar.pack(side=tk.LEFT, padx=5)
+
+label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno")
+label_archivo.pack(pady=5)
+
+label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"))
+label_total.pack(pady=5)
+
+resultado_text = tk.Text(root, height=10, width=60)
+resultado_text.pack(pady=10)
+
+btn_salir = tk.Button(root, text="Salir", command=root.destroy)
 btn_salir.pack(pady=5)
+
+creditos = tk.Label(root, text="Desarrollado por Christian Torres", font=("Arial", 8))
+creditos.pack(side=tk.BOTTOM, pady=5)
 
 root.mainloop()
