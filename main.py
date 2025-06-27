@@ -4,6 +4,12 @@ import pandas as pd
 import re
 import os
 
+# Paleta moderna
+BG_COLOR = "#f0f4f8"
+BTN_COLOR = "#4a90e2"
+BTN_TEXT = "white"
+ENTRY_BG = "#ffffff"
+
 
 def es_fila_fecha(linea):
     return bool(re.match(r"\d{2}-\d{2}-\d{4}", str(linea).strip()))
@@ -79,6 +85,7 @@ def seleccionar_archivo():
         label_archivo.config(text=f"Archivo seleccionado: {os.path.basename(filepath)}")
         global current_file
         current_file = filepath
+        habilitar_analizar()
 
 
 def analizar():
@@ -94,46 +101,46 @@ def analizar():
 
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("600x700")
+root.geometry("650x750")
+root.configure(bg=BG_COLOR)
 
 current_file = None
 
-lbl1 = tk.Label(root, text="Ingrese descripciones exactas de COMBOS (sin cantidad inicial):")
-lbl1.pack()
-entry_combos = tk.Text(root, height=5, width=80)
+lbl1 = tk.Label(root, text="Ingrese descripciones exactas de COMBOS (sin cantidad inicial):", bg=BG_COLOR)
+lbl1.pack(pady=2)
+entry_combos = tk.Text(root, height=5, width=80, bg=ENTRY_BG)
 entry_combos.pack(pady=5)
 
-lbl2 = tk.Label(root, text="Ingrese descripciones exactas de JUGOS/REFRESCOS (sin cantidad inicial):")
-lbl2.pack()
-entry_jugos = tk.Text(root, height=5, width=80)
+lbl2 = tk.Label(root, text="Ingrese descripciones exactas de JUGOS/REFRESCOS (sin cantidad inicial):", bg=BG_COLOR)
+lbl2.pack(pady=2)
+entry_jugos = tk.Text(root, height=5, width=80, bg=ENTRY_BG)
 entry_jugos.pack(pady=5)
 
-frame_botones = tk.Frame(root)
+frame_botones = tk.Frame(root, bg=BG_COLOR)
 frame_botones.pack(pady=10)
 
-btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", width=20, command=seleccionar_archivo)
+btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", width=20, bg=BTN_COLOR, fg=BTN_TEXT,
+                            command=seleccionar_archivo)
 btn_seleccionar.pack(side=tk.LEFT, padx=10)
 
-btn_analizar = tk.Button(frame_botones, text="Analizar", width=20, command=analizar)
+btn_analizar = tk.Button(frame_botones, text="Analizar", width=20, bg=BTN_COLOR, fg=BTN_TEXT, command=analizar)
 btn_analizar.pack(side=tk.LEFT, padx=10)
 
-label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno", fg="blue")
+label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno", fg="blue", bg=BG_COLOR)
 label_archivo.pack(pady=5)
 
-label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"))
+label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"), bg=BG_COLOR)
 label_total.pack(pady=5)
 
-resultado_text = tk.Text(root, height=10, width=80)
+resultado_text = tk.Text(root, height=12, width=80, bg=ENTRY_BG)
 resultado_text.pack(pady=10)
 
-btn_salir = tk.Button(root, text="Salir", width=20, command=root.destroy)
+btn_salir = tk.Button(root, text="Salir", width=20, bg="#d9534f", fg="white", command=root.destroy)
 btn_salir.pack(pady=5)
 
-# Créditos abajo con estilo suave
-creditos = tk.Label(root, text="Desarrollado por Christian Torres", font=("Arial", 8), fg="gray")
+creditos = tk.Label(root, text="Desarrollado por Christian Torres", font=("Arial", 8), fg="gray", bg=BG_COLOR)
 creditos.pack(side=tk.BOTTOM, pady=5)
 
-# Sugerencia UX: Deshabilitar botón Analizar hasta que haya archivo y datos
 btn_analizar.config(state="disabled")
 
 
