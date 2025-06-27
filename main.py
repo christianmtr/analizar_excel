@@ -94,7 +94,7 @@ def analizar():
 
 root = tk.Tk()
 root.title("Analizador de Combos Universitarios")
-root.geometry("600x650")
+root.geometry("600x700")
 
 current_file = None
 
@@ -111,13 +111,13 @@ entry_jugos.pack(pady=5)
 frame_botones = tk.Frame(root)
 frame_botones.pack(pady=10)
 
-btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", command=seleccionar_archivo)
-btn_seleccionar.pack(side=tk.LEFT, padx=5)
+btn_seleccionar = tk.Button(frame_botones, text="Seleccionar archivo", width=20, command=seleccionar_archivo)
+btn_seleccionar.pack(side=tk.LEFT, padx=10)
 
-btn_analizar = tk.Button(frame_botones, text="Analizar", command=analizar)
-btn_analizar.pack(side=tk.LEFT, padx=5)
+btn_analizar = tk.Button(frame_botones, text="Analizar", width=20, command=analizar)
+btn_analizar.pack(side=tk.LEFT, padx=10)
 
-label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno")
+label_archivo = tk.Label(root, text="Archivo seleccionado: Ninguno", fg="blue")
 label_archivo.pack(pady=5)
 
 label_total = tk.Label(root, text="Combos contados: 0", font=("Arial", 10, "bold"))
@@ -126,10 +126,25 @@ label_total.pack(pady=5)
 resultado_text = tk.Text(root, height=10, width=80)
 resultado_text.pack(pady=10)
 
-btn_salir = tk.Button(root, text="Salir", command=root.destroy)
+btn_salir = tk.Button(root, text="Salir", width=20, command=root.destroy)
 btn_salir.pack(pady=5)
 
-creditos = tk.Label(root, text="Desarrollado por Christian Torres", font=("Arial", 8))
+# Créditos abajo con estilo suave
+creditos = tk.Label(root, text="Desarrollado por Christian Torres", font=("Arial", 8), fg="gray")
 creditos.pack(side=tk.BOTTOM, pady=5)
+
+# Sugerencia UX: Deshabilitar botón Analizar hasta que haya archivo y datos
+btn_analizar.config(state="disabled")
+
+
+def habilitar_analizar(*args):
+    if current_file and (entry_combos.get("1.0", tk.END).strip() or entry_jugos.get("1.0", tk.END).strip()):
+        btn_analizar.config(state="normal")
+    else:
+        btn_analizar.config(state="disabled")
+
+
+entry_combos.bind("<KeyRelease>", habilitar_analizar)
+entry_jugos.bind("<KeyRelease>", habilitar_analizar)
 
 root.mainloop()
